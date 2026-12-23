@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>لعبة XO</title>
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body {
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  color: #fff;
+  direction: rtl;
+}
+.container {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  max-width: 950px;
+  width: 100%;
+}
+.scores {
+  background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 20px;
+  padding: 20px;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+.score-card {
+  background: rgba(0,0,0,0.2);
+  border-radius: 15px;
+  padding: 12px 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1.1rem;
+}
+.score-card .label {
+  font-weight: bold;
+  opacity: 0.9;
+}
+.score-card .value {
+  font-size: 1.4rem;
+  font-weight: bold;
+  color: #ffd700;
+}
+.game-area {
+  flex: 1;
+  min-width: 280px;
+  max-width: 450px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+.status {
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: bold;
+  background: rgba(0,0,0,0.3);
+  padding: 12px;
+  border-radius: 12px;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  background: rgba(0,0,0,0.2);
+  padding: 15px;
+  border-radius: 15px;
+}
+.cell {
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 60px;
+  background: rgba(255,255,255,0.1);
+  border: 2px solid rgba(255,255,255,0.2);
+  border-radius: 15px;
+  font-size: 2.5rem;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.1s, background 0.2s, border-color 0.2s;
+  padding: 0;
+  color: #fff;
+}
+.cell:hover {
+  background: rgba(255,255,255,0.2);
+}
+.cell.x {
+  color: #4cc9f0;
+  text-shadow: 0 0 12px rgba(76,201,240,0.6);
+}
+.cell.o {
+  color: #ff6b6b;
+  text-shadow: 0 0 12px rgba(255,107,107,0.6);
+}
+.cell.win {
+  background: rgba(255,215,0,0.35);
+  border-color: #ffd700;
+  box-shadow: 0 0 15px rgba(255,215,0,0.5);
+}
+.cell.pop {
+  animation: pop 0.2s ease;
+}
+@keyframes pop {
+  0% { transform: scale(0.5); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+.new-game-btn {
+  background: linear-gradient(135deg, #4cc9f0, #4361ee);
+  border: none;
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: bold;
+  padding: 14px 20px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.2s;
+  box-shadow: 0 4px 15px rgba(67,97,238,0.4);
+}
+.new-game-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(67,97,238,0.6);
+}
+.hint {
+  text-align: center;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+@media (max-width: 600px) {
+  body {
+    padding: 10px;
+  }
+  .container {
+    flex-direction: column;
+    align-items: center;
+  }
+  .scores {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    min-width: 0;
+    width: 100%;
+  }
+  .game-area {
+    max-width: 100%;
+    width: 100%;
+  }
+  .cell {
+    min-height: 50px;
+    font-size: 2rem;
+  }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="scores">
+    <div class="score-card">
+      <span class="label">X</span>
+      <span class="value" id="scoreX">0</span>
+    </div>
+    <div class="score-card">
+      <span class="label">O</span>
+      <span class="value" id="scoreO">0</span>
+    </div>
+    <div class="score-card">
+      <span class="label">تعادل</span>
+      <span class="value" id="scoreDraw">0</span>
+    </div>
+  </div>
+  <div class="game-area">
+    <div id="status" class="status">اللاعب الأول</div>
+    <div class="board" id="board">
+      <button class="cell" data-index="0"></button>
+      <button class="cell" data-index="1"></button>
+      <button class="cell" data-index="2"></button>
+      <button class="cell" data-index="3"></button>
+      <button class="cell" data-index="4"></button>
+      <button class="cell" data-index="5"></button>
+      <button class="cell" data-index="6"></button>
+      <button class="cell" data-index="7"></button>
+      <button class="cell" data-index="8"></button>
+    </div>
+    <button class="new-game-btn" id="newGameBtn">البدء من جديد</button>
+    <p class="hint">اضغط على الخانة الفارغة</p>
+  </div>
+</div>
+<script>
+  const cells = document.querySelectorAll('.cell');
+  const statusEl = document.getElementById('status');
+  const newGameBtn = document.getElementById('newGameBtn');
+  const scoreXEl = document.getElementById('scoreX');
+  const scoreOEl = document.getElementById('scoreO');
+  const scoreDrawEl = document.getElementById('scoreDraw');
+  
+  let board = ['', '', '', '', '', '', '', '', ''];
+  let currentPlayer = 'X';
+  let gameActive = true;
+  let score = { X: 0, O: 0, draw: 0 };
+  
+  const winLines = [
+    [0,1,2],
+    [3,4,5],
+    [6,7,8],
+    [0,3,6],
+    [1,4,7],
+    [2,5,8],
+    [0,4,8],
+    [2,4,6]
+  ];
+  
+  function checkWin() {
+    for (let line of winLines) {
+      if (board[line[0]] !== '' && board[line[0]] === board[line[1]] && board[line[1]] === board[line[2]]) {
+        return line;
+      }
+    }
+    return null;
+  }
+  
+  function checkDraw() {
+    return board.every(cell => cell !== '');
+  }
+  
+  function updateBoard() {
+    cells.forEach((cell, i) => {
+      cell.textContent = board[i] || '';
+      cell.classList.remove('x', 'o', 'win', 'pop');
+    });
+  }
+  
+  function handleClick(e) {
+    const index = parseInt(e.currentTarget.dataset.index);
+    if (!gameActive || board[index] !== '') return;
+    board[index] = currentPlayer;
+    const cell = cells[index];
+    cell.textContent = currentPlayer;
+    cell.classList.add(currentPlayer.toLowerCase());
+    cell.classList.add('pop');
+    setTimeout(() => cell.classList.remove('pop'), 200);
+    
+    const winLine = checkWin();
+    if (winLine) {
+      gameActive = false;
+      winLine.forEach(i => cells[i].classList.add('win'));
+      if (currentPlayer === 'X') {
+        score.X++;
+      } else {
+        score.O++;
+      }
+      statusEl.textContent = 'فوز ' + currentPlayer;
+    } else if (checkDraw()) {
+      gameActive = false;
+      score.draw++;
+      statusEl.textContent = 'تعادل';
+    } else {
+      currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+      statusEl.textContent = 'اللاعب ' + currentPlayer;
+    }
+  }
+  
+  function newGame() {
+    board = ['', '', '', '', '', '', '', '', ''];
+    currentPlayer = 'X';
+    gameActive = true;
+    updateBoard();
+    statusEl.textContent = 'اللاعب الأول';
+  }
+  
+  function updateScore() {
+    scoreXEl.textContent = score.X;
+    scoreOEl.textContent = score.O;
+    scoreDrawEl.textContent = score.draw;
+  }
+  
+  cells.forEach(cell => cell.addEventListener('click', handleClick));
+  newGameBtn.addEventListener('click', newGame);
+  
+  updateBoard();
+  updateScore();
+</script>
+</body>
+</html>
