@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, maximum-scale=1">
+<title>لعبة XO</title>
+<style>
+body{margin:0;background:#0d0d0d;color:#e0e0e0;font-family:system-ui,-apple-system,sans-serif;direction:rtl}
+.wrap{max-width:900px;margin:40px auto;padding:0 20px}
+h1{text-align:center;font-size:28px;margin:20px 0;color:#fff}
+.score{text-align:center;margin-bottom:20px;font-size:18px}
+.board{width:100%;max-width:900px;aspect-ratio:16/9;background:#1a1a1a;border-radius:16px;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.cell{width:100%;height:100%;font-size:72px;font-weight:bold;border:none;background:#fff;color:#222;cursor:pointer;border-radius:12px;touch-action:none;display:flex;align-items:center;justify-content:center}
+.cell.X{color:#e53935;text-shadow:0 0 12px rgba(229,57,53,0.4)}
+.cell.O{color:#1e88e5;text-shadow:0 0 12px rgba(30,136,229,0.4)}
+.status{text-align:center;margin:20px 0;font-size:18px;color:#fff}
+.restart{display:block;width:fit-content;margin:20px auto;padding:12px 24px;font-size:16px;background:#ffab40;color:#111;border:none;border-radius:8px;cursor:pointer;font-family:inherit}
+.restart:hover{background:#ff9800}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>لعبة XO</h1>
+<div class="score" id="score">النقاط: X: 0 - O: 0</div>
+<div class="status" id="status">دور: X</div>
+<div class="board" id="board">
+<div class="cell" data-i="0"></div>
+<div class="cell" data-i="1"></div>
+<div class="cell" data-i="2"></div>
+<div class="cell" data-i="3"></div>
+<div class="cell" data-i="4"></div>
+<div class="cell" data-i="5"></div>
+<div class="cell" data-i="6"></div>
+<div class="cell" data-i="7"></div>
+<div class="cell" data-i="8"></div>
+</div>
+<button class="restart" id="restart">إعادة اللعب</button>
+</div>
+
+<script>
+const cells=document.querySelectorAll('.cell');
+const board=document.getElementById('board');
+const status=document.getElementById('status');
+const restartBtn=document.getElementById('restart');
+const scoreEl=document.getElementById('score');
+let game=['','','','','','','','',''];
+let player='X';
+let scores={X:0,O:0};
+const winPatterns=[
+[0,1,2],[3,4,5],[6,7,8],
+[0,3,6],[1,4,7],[2,5,8],
+[0,4,8],[2,4,6]
+];
+function check(){
+for(let p of winPatterns){
+let[a,b,c]=p;
+if(game[a]&&game[a]===game[b]&&game[a]===game[c])return {winner:game[a],indices:[a,b,c]};
+}
+if(!game.includes(''))return {draw:true};
+return null;
+}
+function updateUI(){
+cells.forEach((c,i)=>{
+c.textContent=game[i]||'';
+c.classList.toggle('X',game[i]==='X');
+c.classList.toggle('O',game[i]==='O');
+});
+const r=check();
+if(r){
+if(r.draw){status.textContent='تعادل!'}
+else{
+status.textContent=`الفائز: ${r.winner}`;
+r.indices.forEach(i=>cells[i].style.background='#444');
+scores[r.winner]++;
+scoreEl.textContent=`النقاط: X: ${scores.X} - O: ${scores.O}`;
+}
+playSound();
+setTimeout(reset,2500);
+}else{
+status.textContent=`دور: ${player}`;
+}
+}
+function reset(){
+game=['','','','','','','','',''];
+player='X';
+updateUI();
+}
+cells.forEach(c=>c.addEventListener('click',()=>{
+const i=Array.from(cells).indexOf(c);
+if(game[i])return;
+game[i]=player;
+updateUI();
+player=player==='X'?'O':'X';
+}));
+restartBtn.addEventListener('click',reset);
+
+// Sound
+const ctx=new(window.AudioContext||window.webkitAudioContext)();
+function playSound(){
+try{
+const o=ctx.createOscillator();
+const g=ctx.createGain();
+o.frequency.value=440;
+o.type='square';
+g.gain.value=0.3;
+o.connect(g).connect(ctx.destination);
+o.start();
+setTimeout(()=>o.stop(),300);
+}catch(e){}
+}
+updateUI();
+</script>
+</body>
+</html>
