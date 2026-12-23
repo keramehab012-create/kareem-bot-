@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>لعبة XO احترافية</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Segoe UI',Tahoma,sans-serif;background:linear-gradient(135deg,#1a1a2e 0%,#16213e 100%);min-height:100vh;display:flex;align-items:center;justify-content:center;overflow-x:hidden;direction:rtl}h1{color:#fff;margin-bottom:20px;font-size:2rem}.score{color:#fff;margin:20px 0;font-size:1.2rem}.board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:600px;margin:0auto}.cell{width:180px;height:180px;background:#e94560;border:none;border-radius:16px;color:white;font-size:4rem;font-weight:bold;cursor:pointer;transition:transform 0.1s,background 0.1s}.cell:hover{background:#ff6b8a;transform:scale(1.05)}.cell.x{color:#ffd93d}.cell.o{color:#6c5ce7}.btn-restart{margin-top:30px;padding:12px 30px;background:#fff;border:none;border-radius:30px;color:#1a1a2e;font-size:1rem;font-weight:bold;cursor:pointer;transition:opacity 0.2s}.btn-restart:hover{opacity:0.9}.msg{margin:20px 0;color:#fff;font-size:1.1rem}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>لعبة XO</h1>
+<div class="score" id="score">X: 0 - 0 O</div>
+<div class="msg" id="msg">دور X</div>
+<button class="btn-restart" id="restart">بدء جديد</button>
+<div class="board" id="board"></div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+const board=document.getElementById('board');
+const cells=[];
+let currentPlayer='X';
+let scores={X:0,O:0,draw:0};
+const winningCombos=[
+[0,1,2],[3,4,5],[6,7,8],
+[0,3,6],[1,4,7],[2,5,8],
+[0,4,8],[2,4,6]
+];
+for(let i=0;i<9;i++){
+const cell=document.createElement('button');
+cell.classList.add('cell');
+cell.dataset.index=i;
+cell.addEventListener('click',handleCellClick);
+board.appendChild(cell);
+cells.push(cell);
+}
+function handleCellClick(e){
+if(e.target.textContent)return;
+e.target.textContent=currentPlayer;
+e.target.classList.add(currentPlayer.toLowerCase());
+checkWinner();
+}
+function checkWinner(){
+let winner=null;
+for(const combo of winningCombos){
+const [a,b,c]=combo;
+if(cells[a].textContent&&cells[a].textContent===cells[b].textContent&&cells[a].textContent===cells[c].textContent){
+winner=cells[a].textContent;break;
+}
+}
+if(winner){
+scores[winner]++;
+document.getElementById('score').textContent=`X: ${scores.X} - ${scores.O} O`;
+document.getElementById('msg').textContent=`الفائز: ${winner}`;
+playSound('win');
+setTimeout(resetBoard,1200);return;
+}
+if(!cells.some(c=>!c.textContent)){
+scores.draw++;
+document.getElementById('score').textContent=`X: ${scores.X} - ${scores.O} O`;
+document.getElementById('msg').textContent='تعادل!';
+playSound('draw');
+setTimeout(resetBoard,1200);return;
+}
+currentPlayer=currentPlayer=== 'X'?'O':'X';
+document.getElementById('msg').textContent=`دور ${currentPlayer}`;
+}
+function resetBoard(){
+cells.forEach(c=>{
+c.textContent='';
+c.classList.remove('x','o');
+});
+currentPlayer='X';
+document.getElementById('msg').textContent=`دور X`;
+}
+function playSound(type){
+try{
+const ctx=new (window.AudioContext||window.webkitAudioContext)();
+const osc=ctx.createOscillator();
+const gain=ctx.createGain();
+osc.connect(gain);gain.connect(ctx.destination);
+osc.start();
+if(type==='win'){osc.frequency.value=440;setTimeout(()=>osc.stop(),300);}
+else if(type==='draw'){osc.frequency.value=220;setTimeout(()=>osc.stop(),200);}
+gain.gain.setTargetAtTime(0.1,ctx.currentTime,0.01);
+}catch(e){}
+}
+document.getElementById('restart').addEventListener('click',resetBoard);
+});
+</script>
+</body>
+</html>
