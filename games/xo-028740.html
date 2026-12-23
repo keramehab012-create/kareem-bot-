@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة XO</title>
+<style>
+  :root {
+    --bg1: #0f2027;
+    --bg2: #203a43;
+    --card: rgba(255,255,255,0.1);
+    --border: rgba(255,255,255,0.2);
+    --text: #ffffff;
+    --accent: #ff6b6b;
+    --accent2: #4ecdc4;
+    --x-color: #4ecdc4;
+    --o-color: #ff6b6b;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: var(--text);
+    padding: 20px;
+  }
+  #app {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    background: rgba(0,0,0,0.3);
+    padding: 20px;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    backdrop-filter: blur(10px);
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    background: linear-gradient(45deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .controls {
+    display: flex;
+    gap: 10px;
+  }
+  button {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 15px;
+    border-radius: 12px;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: transform 0.2s, background 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:hover {
+    background: rgba(255,255,255,0.2);
+  }
+  button:active {
+    transform: scale(0.95);
+  }
+  .scoreboard {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .score-card {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    padding: 15px;
+    text-align: center;
+  }
+  .score-card .player {
+    font-size: 1.2rem;
+    font-weight: bold;
+    margin-bottom: 5px;
+  }
+  .score-card .points {
+    font-size: 2rem;
+    font-weight: bold;
+    color: var(--accent);
+  }
+  .turn {
+    text-align: center;
+    font-size: 1.2rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    padding: 10px;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    width: 100%;
+    max-width: 350px;
+    margin: 0 auto;
+  }
+  .cell {
+    aspect-ratio: 1;
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 15px;
+    font-size: 2.5rem;
+    font-weight: bold;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .cell:hover {
+    background: rgba(255,255,255,0.2);
+  }
+  .cell:active {
+    transform: scale(0.95);
+  }
+  .cell.x {
+    color: var(--x-color);
+    border-color: var(--x-color);
+  }
+  .cell.o {
+    color: var(--o-color);
+    border-color: var(--o-color);
+  }
+  .message {
+    text-align: center;
+    font-size: 1.2rem;
+    min-height: 1.5em;
+  }
+  .overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.8);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    opacity: 1;
+    transition: opacity 0.3s;
+  }
+  .overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .overlay-content {
+    background: #1a2a2e;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 30px;
+    text-align: center;
+    max-width: 300px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+  }
+  .overlay-content h2 {
+    font-size: 2rem;
+    margin-bottom: 15px;
+  }
+  .overlay-content p {
+    margin-bottom: 20px;
+    font-size: 1.1rem;
+  }
+  .overlay-content button {
+    font-size: 1.2rem;
+    padding: 12px 25px;
+  }
+  @media (max-width: 400px) {
+    #app {
+      padding: 15px;
+    }
+    h1 {
+      font-size: 1.4rem;
+    }
+    .cell {
+      font-size: 2rem;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>لعبة XO</h1>
+    <div class="controls">
+      <button id="soundBtn" title="الصوت">🔊</button>
+      <button id="resetBtn" title="إعادة">↻</button>
+    </div>
+  </header>
+  <div class="scoreboard">
+    <div class="score-card">
+      <div class="player">اللاعب X</div>
+      <div class="points" id="scoreX">0</div>
+    </div>
+    <div class="score-card">
+      <div class="player">اللاعب O</div>
+      <div class="points" id="scoreO">0</div>
+    </div>
+  </div>
+  <div class="turn">الحظة: <span id="turn">X</span></div>
+  <div class="board" id="board"></div>
+  <div class="message" id="message">اضغط على الخانة لبدء اللعبة</div>
+  <div class="overlay hidden" id="overlay">
+    <div class="overlay-content">
+      <h2 id="overlayTitle">العبة</h2>
+      <p id="overlayText"></p>
+      <button id="restartBtn">البدء من جديد</button>
+    </div>
+  </div>
+</div>
+<script>
+  let board = ['', '', '', '', '', '', '', '', ''];
+  let currentPlayer = 'X';
+  let gameOver = false;
+  let scores = { X: 0, O: 0 };
+  let muted = false;
+  let audioCtx = null;
+
+  const boardEl = document.getElementById('board');
+  const messageEl = document.getElementById('message');
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayText = document.getElementById('overlayText');
+  const scoreXEl = document.getElementById('scoreX');
+  const scoreOEl = document.getElementById('scoreO');
+  const turnEl = document.getElementById('turn');
+  const soundBtn = document.getElementById('soundBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const restartBtn = document.getElementById('restartBtn');
+
+  // إنشاء الخانات
+  const cells = [];
+  for (let i = 0; i < 9; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'cell';
+    btn.dataset.index = i;
+    btn.addEventListener('click', handleClick);
+    boardEl.appendChild(btn);
+    cells.push(btn);
+  }
+
+  function initAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+  }
+
+  function playTone(freq, duration, type = 'sine', volume = 0.2) {
+    if (!audioCtx || muted) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.frequency.value = freq;
+    osc.type = type;
+    gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  function playSound(type) {
+    if (muted) return;
+    switch (type) {
+      case 'click':
+        playTone(600, 0.1, 'sine', 0.1);
+        break;
+      case 'win':
+        playTone(523, 0.2);
+        playTone(659, 0.2, 'sine', 0.1);
+        playTone(784, 0.4, 'sine', 0.2);
+        break;
+      case 'lose':
+        playTone(392, 0.2);
+        playTone(330, 0.2, 'sine', 0.1);
+        playTone(262, 0.4, 'sine', 0.2);
+        break;
+      case 'draw':
+        playTone(440, 0.3, 'triangle', 0.2);
+        break;
+      case 'start':
+        playTone(440, 0.1);
+        playTone(550, 0.1);
+        break;
+    }
+  }
+
+  function renderBoard() {
+    cells.forEach((cell, i) => {
+      if (board[i] === 'X') {
+        cell.textContent = 'X';
+        cell.classList.add('x');
+      } else if (board[i] === 'O') {
+        cell.textContent = 'O';
+        cell.classList.remove('x');
+        cell.classList.add('o');
+      } else {
+        cell.textContent = '';
+        cell.classList.remove('x');
+        cell.classList.remove('o');
+      }
+    });
+  }
+
+  function updateScoreDisplay() {
+    scoreXEl.textContent = scores.X;
+    scoreOEl.textContent = scores.O;
+  }
+
+  function updateTurnDisplay() {
+    turnEl.textContent = currentPlayer;
+  }
+
+  function checkWin() {
+    const lines = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+    for (let line of lines) {
+      if (board[line[0]] && board[line[0]] === board[line[1]] && board[line[1]] === board[line[2]]) {
+        return board[line[0]];
+      }
+    }
+    return null;
+  }
+
+  function isBoardFull() {
+    return board.every(cell => cell !== '');
+  }
+
+  function showMessage(text) {
+    messageEl.textContent = text;
+  }
+
+  function endGame(winner) {
+    gameOver = true;
+    let title, text;
+    if (winner === 'X') {
+      scores.X++;
+      updateScoreDisplay();
+      title = 'فوز اللاعب X';
+      text = 'اللاعب X ربح نقطة واحدة';
+      playSound('win');
+    } else if (winner === 'O') {
+      scores.O++;
+      updateScoreDisplay();
+      title = 'فوز اللاعب O';
+      text = 'اللاعب O ربح نقطة واحدة';
+      playSound('win');
+    } else {
+      title = 'تعادل';
+      text = 'انتهت اللعبة بالتعادل';
+      playSound('draw');
+    }
+    overlayTitle.textContent = title;
+    overlayText.textContent = text;
+    overlay.classList.remove('hidden');
+    showMessage(text);
+  }
+
+  function handleClick(e) {
+    if (gameOver) return;
+    const index = parseInt(e.currentTarget.dataset.index);
+    if (board[index] !== '') return;
+    board[index] = currentPlayer;
+    renderBoard();
+    playSound('click');
+    const winner = checkWin();
+    if (winner) {
+      endGame(winner);
+      return;
+    }
+    if (isBoardFull()) {
+      endGame(null);
+      return;
+    }
+    currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+    updateTurnDisplay();
+    showMessage(`الحظة: ${currentPlayer}`);
+  }
+
+  function resetGame() {
+    board = ['', '', '', '', '', '', '', '', ''];
+    currentPlayer = 'X';
+    gameOver = false;
+    scores = { X: 0, O: 0 };
+    renderBoard();
+    updateScoreDisplay();
+    updateTurnDisplay();
+    showMessage('اضغط على الخانة لبدء اللعبة');
+    overlay.classList.add('hidden');
+    playSound('start');
+  }
+
+  // أحداث الأزرار
+  soundBtn.addEventListener('click', () => {
+    muted = !muted;
+    soundBtn.textContent = muted ? '🔇' : '🔊';
+    if (!muted) playSound('click');
+  });
+
+  resetBtn.addEventListener('click', () => {
+    initAudio();
+    resetGame();
+  });
+
+  restartBtn.addEventListener('click', () => {
+    initAudio();
+    resetGame();
+  });
+
+  // تهيئة أولية
+  renderBoard();
+  updateScoreDisplay();
+  updateTurnDisplay();
+  showMessage('اضغط على الخانة لبدء اللعبة');
+</script>
+</body>
+</html>
