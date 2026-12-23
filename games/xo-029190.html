@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>لعبة XO</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: Tahoma, Arial, sans-serif;
+  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #fff;
+  direction: rtl;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.game-container {
+  background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(10px);
+  border-radius: 20px;
+  padding: 20px;
+  width: 90%;
+  max-width: 500px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  text-align: center;
+}
+h1 { font-size: 2rem; margin-bottom: 10px; }
+.score-board { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.score-item { background: rgba(0,0,0,0.3); padding: 8px 12px; border-radius: 10px; flex: 1; }
+.score-item span { font-size: 1.2rem; font-weight: bold; }
+.status { background: rgba(0,0,0,0.4); padding: 10px; border-radius: 10px; margin-bottom: 15px; min-height: 30px; font-size: 1.1rem; }
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 350px;
+  margin: 0 auto 15px;
+}
+.cell {
+  aspect-ratio: 1;
+  background: rgba(255,255,255,0.1);
+  border: 2px solid rgba(255,255,255,0.2);
+  border-radius: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 2.5rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: transform 0.1s, background 0.2s;
+  touch-action: manipulation;
+}
+.cell:hover { background: rgba(255,255,255,0.2); }
+.cell:active { transform: scale(0.95); }
+.cell.x { color: #4fc3f7; text-shadow: 0 0 10px #4fc3f6; }
+.cell.o { color: #ff5252; text-shadow: 0 0 10px #ff5252; }
+.controls { display: flex; justify-content: center; gap: 10px; }
+button {
+  background: linear-gradient(135deg, #4fc3f7, #29b6f6);
+  color: #000;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+button:active { transform: scale(0.95); }
+button.secondary { background: linear-gradient(135deg, #ff5252, #f44336); color: #fff; }
+@media (orientation: landscape) {
+  .game-container { padding: 10px; max-width: 90vw; }
+  .board { max-width: 300px; }
+}
+</style>
+</head>
+<body>
+<div class="game-container">
+  <h1>لعبة XO</h1>
+  <div class="score-board">
+    <div class="score-item">اللاعب الأول <span id="scoreX">0</span></div>
+    <div
