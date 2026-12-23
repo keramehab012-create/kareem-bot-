@@ -9,8 +9,8 @@ OWNER = "keramehab012-create"
 REPO = "kareem-bot-"
 BASE = "https://kareem-bot.vercel.app"
 LIMIT = 20
-MODELS_CODE = ["recursive/flint-v1.1:free", "google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-lightning:free", "openrouter/free"]
-MODELS_TEXT = ["google/gemma-4-26b-a4b-it:free", "nvidia/nemotron-3.5-lightning:free", "openrouter/free"]
+MODELS_CODE = ["recursive/flint-v1.1:free", "openrouter/free"]
+MODELS_TEXT = ["google/gemma-4-26b-a4b-it:free", "openrouter/free"]
 WORKFLOW_PATH = ".github/workflows/build-apk.yml"
 WORKFLOW = """name: Build APK
 on:
