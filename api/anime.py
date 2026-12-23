@@ -4,9 +4,9 @@ from http.server import BaseHTTPRequestHandler
 TOKEN = os.environ.get("ANIME_TOKEN", "")
 API = f"https://api.telegram.org/bot{TOKEN}"
 FAMOUS = [("🔴", "Naruto", 20), ("🔵", "One Piece", 21),
-          ("🟢", "【entity-Attack on Titan¦canonical_name=Attack on Titan】", 16498), ("🟣", "Demon Slayer", 101922),
+          ("🟢", " 【entity-Attack on Titan¦canonical_name=Attack on Titan】", 16498), ("🟣", "Demon Slayer", 101922),
           ("🟠", "Jujutsu Kaisen", 113415), ("⚫", "Death Note", 1535),
-          ("🟡", "Dragon Ball Z", 813), ("⚪", "【entity-Bleach¦canonical_name=Bleach】", 269),
+          ("🟡", "Dragon Ball Z", 813), ("⚪", " 【entity-Bleach¦canonical_name=Bleach】", 269),
           ("🟤", "Hunter x Hunter", 11061), ("🩷", "Spy x Family", 140960)]
 CUSTOM = {20: ["bH22wPjzj04", "r_5qK9bFdcY", "yRIbwoLjC_E", "yl5xEWjtnG0",
                "Br3uO96lNkw", "btCB_Kd0NDE", "J3Th1jKjRgk", "EucqxCDluWE",
@@ -58,8 +58,8 @@ SEARCHES = [("أغنية البداية 🎵", "{title} opening"),
             ("أحلى اللحظات 🔥", "{title} best moments"),
             ("معاينة الحلقة الأولى 📺", "{title} episode 1 preview"),
             ("التريلر الرسمي 🎬", "{title} official trailer")]
-OFFICIAL = ["【entity-crunchyroll¦canonical_name=crunchyroll】", "【entity-netflix¦canonical_name=netflix】", "【entity-viz¦canonical_name=viz】", "【entity-muse¦canonical_name=muse】", "ani-one",
-            "【entity-toei¦canonical_name=Toei Animation】", "aniplex", "bandai", "kadokawa"]
+OFFICIAL = ["crunchyroll", "netflix", "viz", "muse", "ani-one",
+            "toei", "aniplex", "bandai", "kadokawa"]
 CACHE = {}
 QUERY = """
 query ($id: Int, $search: String) {
@@ -79,7 +79,7 @@ def tg(method, data):
     req = urllib.request.Request(f"{API}/{method}",
         data=json.dumps(data).encode(),
         headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=20) as r:
+    with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
 
 def normalize_url(link):
@@ -102,7 +102,7 @@ def fetch_anime(anime_id=None, search=None):
             req = urllib.request.Request("https://graphql.anilist.co", data=body,
                 headers={"Content-Type": "application/json",
                          "Accept": "application/json",
-                         "User-Agent": "AnimeBot/7.0"})
+                         "User-Agent": "AnimeBot/8.0"})
             with urllib.request.urlopen(req, timeout=20) as r:
                 data = json.load(r)
             media = (data.get("data") or {}).get("Media")
@@ -123,7 +123,7 @@ def yt_title(vid):
     try:
         url = "https://www.youtube.com/oembed?format=json&url=" + \
               urllib.parse.quote(f"https://www.youtube.com/watch?v={vid}")
-        req = urllib.request.Request(url, headers={"User-Agent": "AnimeBot/7.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "AnimeBot/8.0"})
         with urllib.request.urlopen(req, timeout=7) as r:
             title = json.load(r).get("title") or title
     except Exception:
@@ -138,12 +138,14 @@ def yt_search(query):
     sources = [
         f"https://pipedapi.kavin.rocks/search?q={q}&filter=videos",
         f"https://pipedapi.adminforge.de/search?q={q}&filter=videos",
+        f"https://api.piped.yt/search?q={q}&filter=videos",
         f"https://inv.nadeko.net/api/v1/search?q={q}&type=video",
+        f"https://invidious.nerdvpn.de/api/v1/search?q={q}&type=video",
     ]
     best, best_score = None, -1
     for url in sources:
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "AnimeBot/7.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "AnimeBot/8.0"})
             with urllib.request.urlopen(req, timeout=7) as r:
                 data = json.load(r)
             items = data.get("items", []) if isinstance(data, dict) else data
@@ -164,6 +166,20 @@ def yt_search(query):
                 break
         except Exception:
             continue
+    if not best:
+        try:
+            url = "https://www.youtube.com/results?search_query=" + \
+                  urllib.parse.quote_plus(query)
+            req = urllib.request.Request(url, headers={
+                "User-Agent": "Mozilla/5.0",
+                "Accept-Language": "en-US,en;q=0.9"})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                html = r.read().decode("utf-8", "ignore")
+            ids = re.findall(r'"videoId":"([A-Za-z0-9_-]{11})"', html)
+            if ids:
+                best = ids[0]
+        except Exception:
+            pass
     if best:
         CACHE[query] = best
     return best
@@ -177,12 +193,79 @@ def resolve_link(link):
             return f"https://www.youtube.com/watch?v={vid}"
     return link
 
+def vid_from_url(url):
+    m = re.search(r"(?:v=|youtu\.be/|shorts/)([A-Za-z0-9_-]{11})", url or "")
+    return m.group(1) if m else None
+
+def direct_stream(vid):
+    piped = ["https://pipedapi.kavin.rocks",
+             "https://pipedapi.adminforge.de",
+             "https://api.piped.yt"]
+    for base in piped:
+        try:
+            req = urllib.request.Request(f"{base}/streams/{vid}",
+                headers={"User-Agent": "AnimeBot/8.0"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                data = json.load(r)
+            duration = data.get("duration") or 0
+            target = 240 if duration > 240 else 360
+            candidates = []
+            for s in data.get("videoStreams") or []:
+                if s.get("videoOnly") or not s.get("url"):
+                    continue
+                fmt = ((s.get("mimeType") or "") + " " +
+                       (s.get("format") or "")).lower()
+                if "mp4" not in fmt and "mpeg_4" not in fmt:
+                    continue
+                height = int(re.sub(r"\D", "", s.get("quality") or "") or 0)
+                candidates.append((abs(height - target), s["url"]))
+            if candidates:
+                return sorted(candidates)[0][1]
+        except Exception:
+            continue
+    invidious = ["https://inv.nadeko.net",
+                 "https://invidious.nerdvpn.de"]
+    for base in invidious:
+        try:
+            req = urllib.request.Request(
+                f"{base}/api/v1/videos/{vid}?fields=formatStreams,lengthSeconds",
+                headers={"User-Agent": "AnimeBot/8.0"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                data = json.load(r)
+            duration = data.get("lengthSeconds") or 0
+            target = 240 if duration > 240 else 360
+            candidates = []
+            for s in data.get("formatStreams") or []:
+                if s.get("container") != "mp4" or not s.get("url"):
+                    continue
+                height = int(re.sub(r"\D", "",
+                             s.get("qualityLabel") or "") or 0)
+                candidates.append((abs(height - target), s["url"]))
+            if candidates:
+                return sorted(candidates)[0][1]
+        except Exception:
+            continue
+    return None
+
 def send_video(chat, heading, query=None, url=None, kb=None):
     if not url and query:
         vid = yt_search(query)
         if vid:
             url = f"https://www.youtube.com/watch?v={vid}"
     if url:
+        vid = vid_from_url(url)
+        if vid:
+            stream = direct_stream(vid)
+            if stream:
+                try:
+                    data = {"chat_id": chat, "video": stream,
+                            "caption": heading[:1000],
+                            "supports_streaming": True}
+                    if kb: data["reply_markup"] = kb
+                    tg("sendVideo", data)
+                    return
+                except Exception:
+                    pass
         data = {"chat_id": chat, "text": f"{heading}\n{url}",
                 "disable_web_page_preview": False}
         if kb: data["reply_markup"] = kb
