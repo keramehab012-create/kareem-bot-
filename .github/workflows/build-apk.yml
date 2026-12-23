@@ -1,0 +1,97 @@
+name: Build APK
+on:
+  repository_dispatch:
+    types: [build-apk]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Create app
+        env:
+          HTML_PATH: ${{ github.event.client_payload.html_path }}
+          APP_NAME: ${{ github.event.client_payload.app_name }}
+          ORIENTATION: ${{ github.event.client_payload.orientation }}
+        run: |
+          mkdir -p app/src/main/java/com/alfa/app app/src/main/assets app/src/main/res/values
+          cp "$HTML_PATH" app/src/main/assets/index.html
+          cat > settings.gradle <<'EOF'
+          rootProject.name = 'AlfaApp'
+          include ':app'
+          EOF
+          cat > build.gradle <<'EOF'
+          buildscript { repositories { google(); mavenCentral() } dependencies { classpath 'com.android.tools.build:gradle:8.5.2' } }
+          allprojects { repositories { google(); mavenCentral() } }
+          EOF
+          cat > app/build.gradle <<'EOF'
+          apply plugin: 'com.android.application'
+          android {
+              namespace 'com.alfa.app'
+              compileSdk 34
+              defaultConfig { applicationId 'com.alfa.app'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }
+          }
+          EOF
+          cat > app/src/main/res/values/strings.xml <<EOF
+          <resources><string name="app_name">$APP_NAME</string></resources>
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application android:label="@string/app_name" android:theme="@android:style/Theme.NoTitleBar.Fullscreen" android:usesCleartextTraffic="true">
+                  <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="$ORIENTATION" android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/com/alfa/app/MainActivity.java <<'EOF'
+          package com.alfa.app;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          public class MainActivity extends Activity {
+              private WebView web;
+              protected void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  web = new WebView(this);
+                  setContentView(web);
+                  WebSettings s = web.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setAllowFileAccess(true);
+                  s.setMediaPlaybackRequiresUserGesture(false);
+                  web.setWebViewClient(new WebViewClient());
+                  web.loadUrl("file:///android_asset/index.html");
+              }
+              public void onBackPressed() {
+                  if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed();
+              }
+          }
+          EOF
+      - name: Build
+        run: |
+          gradle wrapper --gradle-version 8.7
+          ./gradlew assembleDebug --no-daemon
+      - name: Save APK
+        env:
+          OUT_ID: ${{ github.event.client_payload.out_id }}
+        run: |
+          mkdir -p apks
+          cp app/build/outputs/apk/debug/app-debug.apk "apks/$OUT_ID.apk"
+          git config user.name "ALFA"
+          git config user.email "alfa@users.noreply.github.com"
+          git add "apks/$OUT_ID.apk"
+          git commit -m "APK $OUT_ID" || exit 0
+          git push
