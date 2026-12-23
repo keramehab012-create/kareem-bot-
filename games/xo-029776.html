@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>لعبة XO</title>
+<style>
+  :root {
+    --bg1: #1e1e2f;
+    --bg2: #2a2a3c;
+    --primary: #4f46e5;
+    --primary-light: #6366f1;
+    --text: #ffffff;
+    --text-muted: #a0a0b0;
+    --cell-bg: #ffffff;
+    --cell-text: #1e1e2f;
+    --border: #c0c0d0;
+    --shadow: 0 10px 30px rgba(0,0,0,0.5);
+    --radius: 16px;
+  }
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  html, body {
+    height: 100%;
+  }
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+    direction: rtl;
+    -webkit-font-smoothing: antialiased;
+  }
+  #app {
+    width: 100%;
+    max-width: 420px;
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(10px);
+    border-radius: 24px;
+    padding: 24px 20px;
+    box-shadow: var(--shadow);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    background: linear-gradient(45deg, #fbbf24, #f97316);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .score {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    font-size: 1.1rem;
+    color: var(--text-muted);
+  }
+  .score span {
+    font-weight: 700;
+    color: var(--text);
+    background: rgba(255,255,255,0.1);
+    padding: 4px 12px;
+    border-radius: 20px;
+  }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    width: 100%;
+    max-width: 350px;
+    margin: 0 auto 20px;
+    aspect-ratio: 1 / 1;
+  }
+  .cell {
+    background: var(--cell-bg);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: clamp(2.5rem, 12vw, 4rem);
+    font-weight: 900;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    transition: transform 0.1s, background 0.2s, border-color 0.2s;
+  }
+  .cell:hover:not(.disabled) {
+    background: #f0f0f0;
+    transform: scale(1.02);
+  }
+  .cell:disabled {
+    cursor: default;
+    opacity: 0.7;
+  }
+  .cell.x {
+    color: #4f46e5;
+    border-color: #4f46e5;
+  }
+  .cell.o {
+    color: #ef4444;
+    border-color: #ef4444;
+  }
+  #status {
+    text-align: center;
+    font-size: 1.2rem;
+    margin-bottom: 16px;
+    color: var(--text-muted);
+  }
+  #status strong {
+    color: var(--text);
+  }
+  #controls {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  button {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 14px 24px;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    touch-action: manipulation;
+  }
+  button:hover {
+    background: var(--primary-light);
+  }
+  button:active {
+    transform: scale(0.95);
+  }
+  #gameOver {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    gap: 20px;
+    z-index: 1000;
+    display: none;
+  }
+  #gameOver.show {
+    display: flex;
+  }
+  #gameOver p {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: white;
+  }
+  @media (pointer: coarse) {
+    #app {
+      padding: 16px 12px;
+      border-radius: 16px;
+    }
+    .cell {
+      min-height: 80px;
+      min-width: 80px;
+    }
+    button {
+      padding: 16px 28px;
+      font-size: 1.1rem;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>لعبة XO</h1>
+    <div class="score">
+      <span id="scoreX">0</span>
+      <span id="scoreO">0</span>
+    </div>
+  </header>
+  <div id="status">الحالة: <strong>البدء</strong></div>
+  <div id="board" role="grid" aria-label="لوحة العزيمة"></div>
+  <div id="controls">
+    <button id="restart">إعادة البداية</button>
+  </div>
+</div>
+<div id="gameOver">
+  <p id="gameOverText">اللعبة انتهت</p>
+  <button id="playAgain">لعبة جديدة</button>
+</div>
+<script>
+(function() {
+  'use strict';
+
+  // State
+  let board = ['', '', '', '', '', '', '', '', ''];
+  let currentPlayer = 'X';
+  let gameActive = true;
+  let gameOver = false;
+  let winningLine = null;
+  let scores = { X: 0, O: 0 };
+
+  // DOM elements
+  const boardEl = document.getElementById('board');
+  const statusEl = document.getElementById('status');
+  const scoreXEl = document.getElementById('scoreX');
+  const scoreOEl = document.getElementById('scoreO');
+  const restartBtn = document.getElementById('restart');
+  const playAgainBtn = document.getElementById('playAgain');
+  const gameOverEl = document.getElementById('gameOver');
+  const gameOverText = document.getElementById('gameOverText');
+
+  // Sound using Web Audio API
+  let audioCtx = null;
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+  function playTone(freq, duration, type = 'sine', volume = 0.2) {
+    if (!audioCtx) initAudio();
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+  function playSound(kind) {
+    switch (kind) {
+      case 'place':
+        playTone(600, 0.1, 'square', 0.1);
+        break;
+      case 'win':
+        playTone(880, 0.2, 'sine', 0.2);
+        playTone(1108, 0.2, 'sine', 0.2);
+        playTone(1318, 0.4, 'sine', 0.2);
+        break;
+      case 'lose':
+        playTone(220, 0.3, 'sawtooth', 0.15);
+        playTone(180, 0.4, 'sawtooth', 0.15);
+        break;
+      case 'draw':
+        playTone(400, 0.3, 'triangle', 0.2);
+        playTone(350, 0.3, 'triangle', 0.2);
+        break;
+      case 'click':
+        playTone(1000, 0.05, 'square', 0.05);
+        break;
+    }
+  }
+
+  // Board creation
+  function createBoard() {
+    boardEl.innerHTML = '';
+    for (let i = 0; i < 9; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.index = i;
+      cell.setAttribute('role', 'gridcell');
+      cell.setAttribute('tabindex', '0');
+      cell.addEventListener('click', function() { handleClick(i); });
+      cell.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleClick(i);
+        }
+      });
+      boardEl.appendChild(cell);
+    }
+  }
+
+  // Check winner
+  function checkWin() {
+    const lines = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+    for (let line of lines) {
+      const a = board[line[0]];
+      const b = board[line[1]];
+      const c = board[line[2]];
+      if (a !== '' && a === b && a === c) {
+        winningLine = line;
+        return a;
+      }
+    }
+    return null;
+  }
+
+  function checkDraw() {
+    return board.every(cell => cell !== '');
+  }
+
+  // Update status
+  function updateStatus() {
+    if (gameOver) {
+      if (winningLine) {
+        const winner = board[winningLine[0]];
+        statusEl.innerHTML = 'الحالة: <strong>فاز اللاعب ' + winner + '</strong>';
+      } else {
+        statusEl.innerHTML = 'الحالة: <strong>تعادل</strong>';
+      }
+    } else {
+      statusEl.innerHTML = 'الحالة: <strong>اللاعب ' + currentPlayer + '</strong>';
+    }
+  }
+
+  // Handle click
+  function handleClick(index) {
+    if (!gameActive || gameOver) return;
+    if (board[index] !== '') return;
+    // Place symbol
+    board[index] = currentPlayer;
+    const cell = boardEl.children[index];
+    if (currentPlayer === 'X') {
+      cell.classList.add('x');
+    } else {
+      cell.classList.add('o');
+    }
+    cell.textContent = currentPlayer;
+    cell.setAttribute('aria-label', 'خلية ' + (index+1) + ' يحتوي على ' + currentPlayer);
+    playSound('place');
+    // Check win
+    const winner = checkWin();
+    if (winner) {
+      gameOver = true;
+      gameActive = false;
+      winningLine = winningLine || null;
+      scores[winner]++;
+      updateScore();
+      updateStatus();
+      playSound('win');
+      showGameOver('فاز اللاعب ' + winner);
+      return;
+    }
+    if (checkDraw()) {
+      gameOver = true;
+      gameActive = false;
+      updateStatus();
+      playSound('draw');
+      showGameOver('تعادل');
+      return;
+    }
+    // Switch player
+    currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+    updateStatus();
+  }
+
+  // Update scores
+  function updateScore() {
+    scoreXEl.textContent = scores.X;
+    scoreOEl.textContent = scores.O;
+  }
+
+  // Show game over overlay
+  function showGameOver(message) {
+    gameOverEl.classList.add('show');
+    gameOverText.textContent = message;
+  }
+
+  // Hide game over overlay
+  function hideGameOver() {
+    gameOverEl.classList.remove('show');
+  }
+
+  // Restart game
+  function restartGame() {
+    board = ['', '', '', '', '', '', '', '', ''];
+    currentPlayer = 'X';
+    gameActive = true;
+    gameOver = false;
+    winningLine = null;
+    createBoard();
+    hideGameOver();
+    updateStatus();
+    // Clear cell classes and text
+    const cells = boardEl.children;
+    for (let i = 0; i < cells.length; i++) {
+      cells[i].classList.remove('x', 'o');
+      cells[i].textContent = '';
+      cells[i].setAttribute('aria-label', '');
+    }
+  }
+
+  // Event listeners
+  restartBtn.addEventListener('click', function() {
+    initAudio();
+    playSound('click');
+    restartGame();
+  });
+
+  playAgainBtn.addEventListener('click', function() {
+    initAudio();
+    playSound('click');
+    restartGame();
+  });
+
+  // Initialize
+  createBoard();
+  updateScore();
+  updateStatus();
+})();
+</script>
+</body>
+</html>
