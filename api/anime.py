@@ -4,10 +4,22 @@ from http.server import BaseHTTPRequestHandler
 TOKEN = os.environ.get("ANIME_TOKEN", "")
 API = f"https://api.telegram.org/bot{TOKEN}"
 FAMOUS = [("🔴", "Naruto", 20), ("🔵", "One Piece", 21),
-          ("🟢", "【entity-Attack on Titan¦canonical_name=Attack on Titan】", 16498), ("🟣", "Demon Slayer", 101922),
+          ("🟢", " Attack on Titan", 16498), ("🟣", "Demon Slayer", 101922),
           ("🟠", "Jujutsu Kaisen", 113415), ("⚫", "Death Note", 1535),
-          ("🟡", "Dragon Ball Z", 813), ("⚪", "【entity-Bleach¦canonical_name=Bleach】", 269),
+          ("🟡", "Dragon Ball Z", 813), ("⚪", " Bleach", 269),
           ("🟤", "Hunter x Hunter", 11061), ("🩷", "Spy x Family", 140960)]
+CUSTOM = {20: ["bH22wPjzj04", "r_5qK9bFdcY", "yRIbwoLjC_E", "yl5xEWjtnG0",
+               "Br3uO96lNkw", "btCB_Kd0NDE", "J3Th1jKjRgk", "EucqxCDluWE",
+               "FfQ1g0e61JA", "aUJUExzOTr0", "PRsnygC9LSc", "MUfxnFnckIk",
+               "Llr2dcd-VBo", "ICe93nQMydg", "wPiAsiFqfk8", "ph42qJkBFRo",
+               "qgfO3s_gqj8", "7mllzsNj290", "qXLalmJuObk"]}
+SEARCHES = [("أغنية البداية 🎵", "{title} opening"),
+            ("أغنية النهاية 🎶", "{title} ending"),
+            ("أحلى اللحظات 🔥", "{title} best moments"),
+            ("معاينة الحلقة الأولى 📺", "{title} episode 1 preview"),
+            ("التريلر الرسمي 🎬", "{title} official trailer")]
+OFFICIAL = [" crunchyroll", "netflix", "viz", "muse", "ani-one",
+            "toei", "aniplex", "bandai", "kadokawa"]
 CACHE = {}
 QUERY = """
 query ($id: Int, $search: String) {
@@ -42,7 +54,7 @@ def fetch_anime(anime_id=None, search=None):
             req = urllib.request.Request("https://graphql.anilist.co", data=body,
                 headers={"Content-Type": "application/json",
                          "Accept": "application/json",
-                         "User-Agent": "AnimeBot/3.0"})
+                         "User-Agent": "AnimeBot/5.0"})
             with urllib.request.urlopen(req, timeout=20) as r:
                 data = json.load(r)
             media = (data.get("data") or {}).get("Media")
@@ -55,8 +67,76 @@ def fetch_anime(anime_id=None, search=None):
             time.sleep(1)
     raise last
 
-def yt(query):
-    return "https://www.youtube.com/results?search_query=" + urllib.parse.quote(query)
+def yt_title(vid):
+    key = "title:" + vid
+    if key in CACHE:
+        return CACHE[key]
+    title = "فيديو"
+    try:
+        url = "https://www.youtube.com/oembed?format=json&url=" + \
+              urllib.parse.quote(f"https://www.youtube.com/watch?v={vid}")
+        req = urllib.request.Request(url, headers={"User-Agent": "AnimeBot/5.0"})
+        with urllib.request.urlopen(req, timeout=7) as r:
+            title = json.load(r).get("title") or title
+    except Exception:
+        pass
+    CACHE[key] = title
+    return title
+
+def yt_search(query):
+    if query in CACHE:
+        return CACHE[query]
+    q = urllib.parse.quote(query)
+    sources = [
+        f"https://pipedapi.kavin.rocks/search?q={q}&filter=videos",
+        f"https://pipedapi.adminforge.de/search?q={q}&filter=videos",
+        f"https://inv.nadeko.net/api/v1/search?q={q}&type=video",
+    ]
+    best, best_score = None, -1
+    for url in sources:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "AnimeBot/5.0"})
+            with urllib.request.urlopen(req, timeout=7) as r:
+                data = json.load(r)
+            items = data.get("items", []) if isinstance(data, dict) else data
+            for item in items[:10]:
+                vid = item.get("videoId")
+                if not vid and item.get("url", "").startswith("/watch?v="):
+                    vid = item["url"].split("v=")[1].split("&")[0]
+                if not vid:
+                    continue
+                dur = item.get("duration") or item.get("lengthSeconds") or 0
+                author = (item.get("uploaderName") or item.get("author") or "").lower()
+                score = 0
+                if any(name in author for name in OFFICIAL): score += 5
+                if 30 <= dur <= 600: score += 3
+                if score > best_score:
+                    best, best_score = vid, score
+            if best:
+                break
+        except Exception:
+            continue
+    if best:
+        CACHE[query] = best
+    return best
+
+def send_video(chat, heading, query=None, url=None, kb=None):
+    if not url and query:
+        vid = yt_search(query)
+        if vid:
+            url = f"https://www.youtube.com/watch?v={vid}"
+    if url:
+        data = {"chat_id": chat, "text": f"{heading}\n{url}",
+                "disable_web_page_preview": False}
+        if kb: data["reply_markup"] = kb
+        tg("sendMessage", data)
+    else:
+        search_url = "https://www.youtube.com/results?search_query=" + \
+                     urllib.parse.quote(query or heading)
+        tg("sendMessage", {"chat_id": chat,
+            "text": f"{heading}\nدوس الزرار وهيفتح الفيديو:",
+            "reply_markup": {"inline_keyboard": [[
+                {"text": "▶️ شوف الفيديو", "url": search_url}]]}})
 
 def title_of(a):
     t = a.get("title") or {}
@@ -87,7 +167,7 @@ def card(chat, a):
             f"📅 السنة: {a.get('seasonYear') or '—'}\n"
             f"🏷️ النوع: {genres}\n\n{syn}")
     kb = {"inline_keyboard": [
-        [{"text": "🎬 الفيديوهات (5)", "callback_data": f"v:{anime_id}"},
+        [{"text": "🎬 الفيديوهات", "callback_data": f"v:{anime_id}"},
          {"text": "📺 الحلقات", "callback_data": f"eps:{anime_id}:1"}],
         [{"text": "🔍 بحث تاني", "callback_data": "search"},
          {"text": "📋 القايمة", "callback_data": "menu"}]]}
@@ -108,28 +188,47 @@ def show_search(chat, query):
         return
     card(chat, a)
 
-def videos(chat, anime_id):
+def videos(chat, anime_id, page=0):
     a = fetch_anime(anime_id=anime_id)
     title = title_of(a)
-    found = []
+    if anime_id in CUSTOM:
+        vids = CUSTOM[anime_id]
+        start = page * 5
+        rows = []
+        for idx in range(start, min(start + 5, len(vids))):
+            label = yt_title(vids[idx])[:38]
+            rows.append([{"text": f"▶️ {idx+1} - {label}",
+                          "callback_data": f"c:{anime_id}:{idx}"}])
+        nav = []
+        if page > 0:
+            nav.append({"text": "⬅️ اللي قبلها",
+                        "callback_data": f"v:{anime_id}:{page-1}"})
+        if start + 5 < len(vids):
+            nav.append({"text": "اللي بعدها ➡️",
+                        "callback_data": f"v:{anime_id}:{page+1}"})
+        if nav: rows.append(nav)
+        rows.append([{"text": "📺 الحلقات", "callback_data": f"eps:{anime_id}:1"},
+                     {"text": "📋 القايمة", "callback_data": "menu"}])
+        tg("sendMessage", {"chat_id": chat,
+            "text": f"🎬 فيديوهات {title} اللي اخترتها بنفسك ({len(vids)} فيديو)\n"
+                    f"صفحة {page+1}، دوس على أي فيديو وهيظهرلك جوه الشات:",
+            "reply_markup": {"inline_keyboard": rows}})
+        return
     trailer = a.get("trailer") or {}
+    rows = []
     if trailer.get("site") == "youtube" and trailer.get("id"):
-        found.append(("التريلر الرسمي 🎬",
-                      f"https://www.youtube.com/watch?v={trailer['id']}"))
-    fillers = [("أغنية البداية 🎵", f"{title} opening"),
-               ("أغنية النهاية 🎶", f"{title} ending"),
-               ("أحلى اللحظات 🔥", f"{title} best moments"),
-               ("معاينة الحلقة الأولى 📺", f"{title} episode 1 preview"),
-               ("تريلر تاني 🎬", f"{title} official trailer")]
-    for label, q in fillers:
-        if len(found) >= 5: break
-        found.append((label, yt(q)))
-    rows = [[{"text": f"▶️ {i+1} - {label}", "url": url}]
-            for i, (label, url) in enumerate(found[:5])]
+        rows.append([{"text": "▶️ 1 - التريلر الرسمي 🎬",
+                      "callback_data": f"t:{anime_id}"}])
+        picks = [0, 1, 2, 3]
+    else:
+        picks = [4, 0, 1, 2, 3]
+    for i in picks:
+        rows.append([{"text": f"▶️ {len(rows)+1} - {SEARCHES[i][0]}",
+                      "callback_data": f"w:{anime_id}:{i}"}])
     rows.append([{"text": "📺 الحلقات", "callback_data": f"eps:{anime_id}:1"},
                  {"text": "📋 القايمة", "callback_data": "menu"}])
     tg("sendMessage", {"chat_id": chat,
-        "text": f"🎬 فيديوهات {title}\nدوس على أي فيديو وهيفتح على طول:",
+        "text": f"🎬 فيديوهات {title}\nدوس على أي فيديو وهيظهرلك جوه الشات:",
         "reply_markup": {"inline_keyboard": rows}})
 
 def episodes(chat, anime_id, start):
@@ -154,13 +253,12 @@ def episode(chat, anime_id, ep):
     a = fetch_anime(anime_id=anime_id)
     title = title_of(a)
     total = a.get("episodes") or ep
-    info, video_url = "", yt(f"{title} episode {ep} official preview")
+    info = ""
     streams = a.get("streamingEpisodes") or []
-    if 1 <= ep <= len(streams):
-        s = streams[ep - 1]
-        if s.get("title"): info = f"\n📌 {s['title']}"
-        if s.get("url"): video_url = s["url"]
-    rows = [[{"text": "▶️ شوف فيديو الحلقة", "url": video_url}]]
+    if 1 <= ep <= len(streams) and streams[ep - 1].get("title"):
+        info = f"\n📌 {streams[ep - 1]['title']}"
+    rows = [[{"text": "▶️ شوف فيديو الحلقة هنا",
+              "callback_data": f"p:{anime_id}:{ep}"}]]
     nav = []
     if ep > 1:
         nav.append({"text": "⬅️ اللي قبلها", "callback_data": f"e:{anime_id}:{ep-1}"})
@@ -186,13 +284,37 @@ def handle(u):
                 "text": "اكتب اسم الأنمي اللي عايز تبحث عنه ✍️"})
         elif data.startswith("a:"):
             card(chat, fetch_anime(anime_id=int(data[2:])))
-        elif data.startswith("v:"): videos(chat, int(data[2:]))
+        elif data.startswith("v:"):
+            parts = data.split(":")
+            videos(chat, int(parts[1]),
+                   int(parts[2]) if len(parts) > 2 else 0)
+        elif data.startswith("c:"):
+            _, anime_id, idx = data.split(":")
+            vid = CUSTOM[int(anime_id)][int(idx)]
+            send_video(chat, f"🎬 {yt_title(vid)}",
+                       url=f"https://www.youtube.com/watch?v={vid}")
+        elif data.startswith("t:"):
+            a = fetch_anime(anime_id=int(data[2:]))
+            trailer = a.get("trailer") or {}
+            send_video(chat, f"🎬 تريلر {title_of(a)}",
+                       url=f"https://www.youtube.com/watch?v={trailer.get('id')}")
+        elif data.startswith("w:"):
+            _, anime_id, idx = data.split(":")
+            a = fetch_anime(anime_id=int(anime_id))
+            label, template = SEARCHES[int(idx)]
+            send_video(chat, f"🎬 {title_of(a)} - {label}",
+                       query=template.format(title=title_of(a)))
         elif data.startswith("eps:"):
             _, anime_id, start = data.split(":")
             episodes(chat, int(anime_id), int(start))
         elif data.startswith("e:"):
             _, anime_id, ep = data.split(":")
             episode(chat, int(anime_id), int(ep))
+        elif data.startswith("p:"):
+            _, anime_id, ep = data.split(":")
+            a = fetch_anime(anime_id=int(anime_id))
+            send_video(chat, f"📺 {title_of(a)} - الحلقة {ep}",
+                       query=f"{title_of(a)} episode {ep} official preview")
         return
     msg = u.get("message") or {}
     chat = (msg.get("chat") or {}).get("id")
