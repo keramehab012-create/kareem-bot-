@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة XO</title>
+<style>
+:root {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --text: #e2e8f0;
+  --x-color: #38bdf8;
+  --o-color: #f472b6;
+  --accent: #8b5cf6;
+  --gap: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: linear-gradient(135deg, #0f172a, #1e293b, #0f172a);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--text);
+  direction: rtl;
+}
+#app {
+  background: rgba(30,41,59,0.9);
+  padding: 20px;
+  border-radius: 20px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  max-width: 400px;
+  width: 100%;
+  text-align: center;
+}
+header { margin-bottom: 15px; }
+h1 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(45deg, var(--x-color), var(--o-color)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.score { display: flex; justify-content: space-around; margin: 10px 0; }
+.score div { background: rgba(255,255,255,0.1); padding: 5px 15px; border-radius: 20px; }
+.actions button { background: var(--accent); border: none; color: white; padding: 10px 20px; border-radius: 25px; font-size: 1rem; cursor: pointer; transition: transform 0.2s, background 0.2s; }
+.actions button:hover { background: #7c3aed; transform: scale(1.05); }
+#status { font-size: 1.2rem; margin: 15px 0; min-height: 30px; }
+#board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gap);
+  max-width: 300px;
+  margin: 0 auto;
+}
+.cell {
+  width: 80px;
+  height: 80px;
+  background: rgba(255,255,255,0.1);
+  border: 2px solid rgba(255,255,255,0.2);
+  border-radius: 15px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 3rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.3s, transform 0.2s;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cell:hover:not(.disabled) { background: rgba(255,255,255,0.2); transform: scale(1.02); }
+.cell.x { color: var(--x-color); text-shadow: 0 0 10px rgba(56,189,248,0.5); }
+.cell.o { color: var(--o-color); text-shadow: 0 0 10px rgba(244,114,182,0.5); }
+.cell.win { background: rgba(139,92,246,0.3); border-color: var(--accent); }
+.disabled { pointer-events: none; opacity: 0.7; }
+@media (max-width: 400px) {
+  #app { padding: 10px; }
+  .cell { width: 70px; height: 70px; font-size: 2.5rem; }
+  h1 { font-size: 1.5rem; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>لعبة XO</h1>
+    <div class="score">
+      <div>اللاعب X: <span id="scoreX">0</span></div>
+      <div>اللاعب O: <span id="scoreO">0</span></div>
+    </div>
+    <div class="actions">
+      <button id="newGameBtn">بداية جديدة</button>
+      <button id="resetScoreBtn">إعادة تعيين النقاط</button>
+    </div>
+  </header>
+  <div id="status">الحظة الأولى</div>
+  <div id="board">
+    <div class="cell" data-index="0"></div>
+    <div class="cell" data-index="1"></div>
+    <div class="cell" data-index="2"></div>
+    <div class="cell" data-index="3"></div>
+    <div class="cell" data-index="4"></div>
+    <div class="cell" data-index="5"></div>
+    <div class="cell" data-index="6"></div>
+    <div class="cell" data-index="7"></div>
+    <div class="cell" data-index="8"></div>
+  </div>
+</div>
+<script>
+let board = ['', '', '', '', '', '', '', '', ''];
+let currentPlayer = 'X';
+let gameActive = true;
+let scores = { X: 0, O: 0 };
+
+const statusEl = document.getElementById('status');
+const boardEl = document.getElementById('board');
+const cells = document.querySelectorAll('.cell');
+const newGameBtn = document.getElementById('newGameBtn');
+const resetScoreBtn = document.getElementById('resetScoreBtn');
+const scoreXEl = document.getElementById('scoreX');
+const scoreOEl = document.getElementById('scoreO');
+
+function playSound(type) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  let oscillator;
+  let duration;
+  switch(type) {
+    case 'move':
+      oscillator = ctx.createOscillator();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(500, ctx.currentTime);
+      oscillator.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.1);
+      oscillator.connect(ctx.destination);
+      oscillator.start();
+      oscillator.stop(ctx.currentTime + 0.1);
+      break;
+    case 'win':
+      oscillator = ctx.createOscillator();
+      oscillator.type = 'triangle';
+      oscillator.frequency.setValueAtTime(700, ctx.currentTime);
+      oscillator.frequency.setValueAtTime(900, ctx.currentTime + 0.1);
+      oscillator.frequency.setValueAtTime(1100, ctx.currentTime + 0.2);
+      oscillator.connect(ctx.destination);
+      oscillator.start();
+      oscillator.stop(ctx.currentTime + 0.2);
+      break;
+    case 'lose':
+      oscillator = ctx.createOscillator();
+      oscillator.type = 'sawtooth';
+      oscillator.frequency.setValueAtTime(300, ctx.currentTime);
+      oscillator.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.3);
+      oscillator.connect(ctx.destination);
+      oscillator.start();
+      oscillator.stop(ctx.currentTime + 0.3);
+      break;
+    case 'draw':
+      oscillator = ctx.createOscillator();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(400, ctx.currentTime);
+      oscillator.frequency.setValueAtTime(400, ctx.currentTime + 0.1);
+      oscillator.frequency.setValueAtTime(400, ctx.currentTime + 0.2);
+      oscillator.connect(ctx.destination);
+      oscillator.start();
+      oscillator.stop(ctx.currentTime + 0.2);
+      break;
+  }
+}
+
+function updateScores() {
+  scoreXEl.textContent = scores.X;
+  scoreOEl.textContent = scores.O;
+}
+
+function checkWinner() {
+  for (let i = 0; i < 3; i++) {
+    if (board[i*3] !== '' && board[i*3] === board[i*3+1] && board[i*3] === board[i*3+2]) return board[i*3];
+  }
+  for (let j = 0; j < 3; j++) {
+    if (board[j] !== '' && board[j] === board[j+3] && board[j] === board[j+6]) return board[j];
+  }
+  if (board[0] !== '' && board[0] === board[4] && board[0] === board[8]) return board[0];
+  if (board[2] !== '' && board[2] === board[4] && board[2] === board[6]) return board[2];
+  return null;
+}
+
+function checkDraw() {
+  return board.every(cell => cell !== '');
+}
+
+function handleCellClick(index) {
+  if (!gameActive || board[index] !== '') return;
+  board[index] = currentPlayer;
+  const cell = cells[index];
+  cell.textContent = currentPlayer;
+  cell.classList.add(currentPlayer.toLowerCase());
+  playSound('move');
+  const winner = checkWinner();
+  if (winner) {
+    gameActive = false;
+    boardEl.classList.add('disabled');
+    if (winner === 'X') {
+      scores.X++;
+      statusEl.textContent = 'فاز اللاعب X!';
+      playSound('win');
+      highlightWin(winner);
+    } else if (winner === 'O') {
+      scores.O++;
+      statusEl.textContent = 'فاز اللاعب O!';
+      playSound('win');
+      highlightWin(winner);
+    }
+  } else if (checkDraw()) {
+    gameActive = false;
+    boardEl.classList.add('disabled');
+    status
