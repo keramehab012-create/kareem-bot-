@@ -8,10 +8,10 @@ JIKAN = "https://api.jikan.moe/v4"
 
 FAMOUS = [
     ("🏴‍☠️ One Piece", 21), ("🍥 Naruto", 20),
-    ("⚔️ 【entity-Attack on Titan¦canonical_name=Attack on Titan】", 16498), ("🔥 Demon Slayer", 38000),
+    ("⚔️ Attack on Titan", 16498), ("🔥 Demon Slayer", 38000),
     ("👁️ Jujutsu Kaisen", 40748), ("📓 Death Note", 1535),
     ("🦾 Fullmetal Alchemist", 5114), ("🎣 Hunter x Hunter", 11061),
-    ("🗡️ 【entity-Bleach¦canonical_name=Bleach】", 269), ("🐉 Dragon Ball Z", 813),
+    ("🗡️ Bleach", 269), ("🐉 Dragon Ball Z", 813),
 ]
 
 def tg(method, data):
