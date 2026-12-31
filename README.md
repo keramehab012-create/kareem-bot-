@@ -2,7 +2,7 @@
 
 بوتات تيليجرام شغالة كـ Python serverless functions على Vercel، وكل واحدة ليها ويبهوك.
 
-**الدومين:** https://kareem-bot.vercel.app (الروت بيرجع 404 — الـ API كله تحت `/api/...`)
+**الدومين:** https://kareem-bot.vercel.app (صفحة بسيطة على الروت، والـ API كله تحت `/api/...`)
 
 ## الـ Endpoints
 
