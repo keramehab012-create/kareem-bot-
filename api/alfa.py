@@ -68,8 +68,8 @@ def edit(chat, mid, text):
 
 def publish(html):
     if not GH_TOKEN:
-        return None, "توكن 【entity-GitHub¦canonical_name=GitHub】 مش موجود في Vercel"
-    last = "مشكلة في الاتصال بـ 【entity-GitHub¦canonical_name=GitHub】"
+        return None, "توكن GitHub مش موجود في Vercel"
+    last = "مشكلة في الاتصال بـ GitHub"
     for attempt in range(2):
         name = f"site-{int(time.time())}-{attempt}.html"
         payload = {
@@ -82,7 +82,7 @@ def publish(html):
                 data=json.dumps(payload).encode(),
                 headers={
                     "Authorization": f"Bearer {GH_TOKEN}",
-                    "Accept": "application/vnd.【entity-github¦canonical_name=GitHub】+json",
+                    "Accept": "application/vnd.github+json",
                     "Content-Type": "application/json",
                     "User-Agent": "Alfa",
                 },
@@ -97,9 +97,9 @@ def publish(html):
                 return None, "صلاحية Contents مش مفعلة على التوكن"
             if e.code == 404:
                 return None, "التوكن مش واصل لملف البوت"
-            last = f"【entity-GitHub¦canonical_name=GitHub】 رفض الرفع، كود {e.code}"
+            last = f"GitHub رفض الرفع، كود {e.code}"
         except Exception:
-            last = "مشكلة في الاتصال بـ 【entity-GitHub¦canonical_name=GitHub】"
+            last = "مشكلة في الاتصال بـ GitHub"
         time.sleep(2)
     return None, last
 

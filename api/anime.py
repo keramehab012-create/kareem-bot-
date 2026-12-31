@@ -4,9 +4,9 @@ from http.server import BaseHTTPRequestHandler
 TOKEN = os.environ.get("ANIME_TOKEN", "")
 API = f"https://api.telegram.org/bot{TOKEN}"
 FAMOUS = [("🔴", "Naruto", 20), ("🔵", "One Piece", 21),
-          ("🟢", " 【entity-Attack on Titan¦canonical_name=Attack on Titan】", 16498), ("🟣", "Demon Slayer", 101922),
+          ("🟢", " Attack on Titan", 16498), ("🟣", "Demon Slayer", 101922),
           ("🟠", "Jujutsu Kaisen", 113415), ("⚫", "Death Note", 1535),
-          ("🟡", "Dragon Ball Z", 813), ("⚪", " 【entity-Bleach¦canonical_name=Bleach】", 269),
+          ("🟡", "Dragon Ball Z", 813), ("⚪", " Bleach", 269),
           ("🟤", "Hunter x Hunter", 11061), ("🩷", "Spy x Family", 140960)]
 CUSTOM = {20: ["bH22wPjzj04", "r_5qK9bFdcY", "yRIbwoLjC_E", "yl5xEWjtnG0",
                "Br3uO96lNkw", "btCB_Kd0NDE", "J3Th1jKjRgk", "EucqxCDluWE",
@@ -41,7 +41,7 @@ EPISODE_LINKS = {
              "https://www.youtube.com/results?search_query=Jujutsu+Kaisen+Episode+5"],
     1535: ["", "", "", "", ""],    # Death Note
     813: ["", "", "", "", ""],     # Dragon Ball Z
-    269: ["", "", "", "", ""],     # 【entity-Bleach¦canonical_name=Bleach】
+    269: ["", "", "", "", ""],     # Bleach
     11061: ["", "", "", "", ""],   # Hunter x Hunter
     140960: ["", "", "", "", ""],  # Spy x Family
 }
