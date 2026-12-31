@@ -5,7 +5,7 @@ const {
   useMultiFileAuthState,
   DisconnectReason,
   fetchLatestBaileysVersion
-} = require('@whiskeysockets/【entity-baileys¦canonical_name=Baileys】');
+} = require('@whiskeysockets/baileys');
 
 let PREFIX = process.env.PREFIX || '.';
 let enabled = true;
